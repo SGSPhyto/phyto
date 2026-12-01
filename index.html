@@ -678,6 +678,7 @@ xlsx/xlsx.mjs:
       <label for="phyto-auth-password">Mot de passe</label>
       <input id="phyto-auth-password" type="password" autocomplete="current-password" required>
       <button id="phyto-auth-submit" type="submit">Se connecter</button>
+      <button id="phyto-auth-reset" type="button" style="width:100%;margin-top:12px;border:0;background:transparent;color:#c2410c;text-decoration:underline;cursor:pointer;font-weight:700">Première connexion / Mot de passe oublié</button>
       <p id="phyto-auth-error" role="alert" aria-live="polite"></p>
     </form>
   </div>
@@ -685,15 +686,16 @@ xlsx/xlsx.mjs:
 <button id="phyto-auth-logout" class="phyto-auth-hidden" type="button">Déconnexion</button>
 <script type="module" id="phyto-firebase-auth">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, setPersistence, browserLocalPersistence, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, setPersistence, browserLocalPersistence, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 const firebaseConfig={apiKey:"AIzaSyAlXUT8w-_g9hQXrIwCf3QqUhNMcv0Xs5s",authDomain:"audit-phyto.firebaseapp.com",projectId:"audit-phyto",storageBucket:"audit-phyto.firebasestorage.app",messagingSenderId:"473197818489",appId:"1:473197818489:web:6f5c4a103c62dd61521aa8",measurementId:"G-89WDV2SRYN"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app);
-const gate=document.getElementById('phyto-auth-gate'),form=document.getElementById('phyto-auth-form'),loading=document.getElementById('phyto-auth-loading'),email=document.getElementById('phyto-auth-email'),password=document.getElementById('phyto-auth-password'),submit=document.getElementById('phyto-auth-submit'),error=document.getElementById('phyto-auth-error'),logout=document.getElementById('phyto-auth-logout');
+const gate=document.getElementById('phyto-auth-gate'),form=document.getElementById('phyto-auth-form'),loading=document.getElementById('phyto-auth-loading'),email=document.getElementById('phyto-auth-email'),password=document.getElementById('phyto-auth-password'),submit=document.getElementById('phyto-auth-submit'),reset=document.getElementById('phyto-auth-reset'),error=document.getElementById('phyto-auth-error'),logout=document.getElementById('phyto-auth-logout');
 function showLogin(){gate.classList.remove('phyto-auth-hidden');loading.classList.add('phyto-auth-hidden');form.classList.remove('phyto-auth-hidden');logout.classList.add('phyto-auth-hidden');setTimeout(()=>email.focus(),0)}
 function showApp(){gate.classList.add('phyto-auth-hidden');logout.classList.remove('phyto-auth-hidden');password.value='';error.textContent=''}
 function friendly(code){if(code==='auth/invalid-credential'||code==='auth/wrong-password'||code==='auth/user-not-found')return 'Adresse e-mail ou mot de passe incorrect.';if(code==='auth/too-many-requests')return 'Trop de tentatives. Réessayez plus tard.';if(code==='auth/network-request-failed')return 'Connexion réseau impossible. Vérifiez votre accès Internet.';return 'Connexion impossible. Vérifiez vos identifiants.'}
 setPersistence(auth,browserLocalPersistence).catch(()=>{});
 onAuthStateChanged(auth,user=>user?showApp():showLogin(),()=>showLogin());
-form.addEventListener('submit',async e=>{e.preventDefault();error.textContent='';submit.disabled=true;submit.textContent='Connexion…';try{await signInWithEmailAndPassword(auth,email.value.trim(),password.value)}catch(err){error.textContent=friendly(err.code)}finally{submit.disabled=false;submit.textContent='Se connecter'}});
+form.addEventListener('submit',async e=>{e.preventDefault();error.style.color='#b91c1c';error.textContent='';submit.disabled=true;submit.textContent='Connexion…';try{await signInWithEmailAndPassword(auth,email.value.trim(),password.value)}catch(err){error.textContent=friendly(err.code)}finally{submit.disabled=false;submit.textContent='Se connecter'}});
+reset.addEventListener('click',async()=>{const addr=email.value.trim();error.textContent='';if(!addr){error.style.color='#b91c1c';error.textContent='Saisissez d’abord votre adresse e-mail.';email.focus();return}reset.disabled=true;try{await sendPasswordResetEmail(auth,addr);error.style.color='#166534';error.textContent='Si cette adresse correspond à un compte autorisé, un e-mail vous permettra de définir ou réinitialiser votre mot de passe.'}catch(err){error.style.color='#b91c1c';error.textContent=err.code==='auth/invalid-email'?'Adresse e-mail invalide.':friendly(err.code)}finally{reset.disabled=false}});
 logout.addEventListener('click',async()=>{logout.disabled=true;try{await signOut(auth)}finally{logout.disabled=false}});
 </script></body></html>
